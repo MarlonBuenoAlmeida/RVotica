@@ -15,7 +15,7 @@ export const MultifocalShader = {
     
     uniform vec3 uLensColor;         
     uniform float uFilterIntensity;  
-    uniform float uGradientMode;     o
+    uniform float uGradientMode;     
     uniform float uAntiReflex;       
 
     varying vec2 vUv;
@@ -30,12 +30,28 @@ export const MultifocalShader = {
 
       float distCentroX = abs(uvCalculo.x - 0.5);
 
-      float baseDinamica = mix(1.55, 0.55, smoothstep(-2.0, 2.2, uDistortion));
-      
-      float larguraFunil = mix(fatorAberturaMudar, baseDinamica, smoothstep(0.10, 1.50, uvCalculo.y));
+      float fatorPreset = clamp(uDistortion / 1.4, 0.0, 1.0);
+
+      // Mantém Alto (1.4) e Média/Alta (0.9) intactos; puxa ainda mais para o centro em Média/Baixa (0.5) e Mínima (0.1)
+      float faixaBaixa = 1.0 - smoothstep(0.05, 0.90, uDistortion);
+      float degrauBaixo = pow(faixaBaixa, 1.9);
+
+      float aberturaBase = mix(0.26, 0.16, fatorPreset) + mix(0.0, 0.11, degrauBaixo);
+      float aberturaTopo = mix(1.26, 0.88, fatorPreset) + mix(0.0, 0.12, degrauBaixo);
+
+      float larguraFunil = mix(aberturaBase, aberturaTopo, smoothstep(0.0, 1.0, uvCalculo.y));
+
+      // Preserva o fechamento mais próximo do centro na Média/Baixa e solta gradualmente até a Mínima
+      float apertoMeio = exp(-pow((uvCalculo.y - 0.5) / 0.22, 2.0));
+      float reducaoAperto = mix(1.0, 0.72, degrauBaixo);
+      larguraFunil -= apertoMeio * mix(0.50, 0.35, fatorPreset) * reducaoAperto;
+      larguraFunil = max(larguraFunil, 0.05);
 
       float fatorFunilLateral = smoothstep(larguraFunil, larguraFunil + 0.08, distCentroX);
-      float fatorVertical = smoothstep(1.00, 0.0, uvCalculo.y) * uDistortion;
+
+      // Mantém a distorção visível mais perto do centro na Média/Baixa (0.5) e suave na Mínima (0.1)
+      float distorcaoEfetiva = mix(uDistortion, max(uDistortion, 0.74), faixaBaixa * (1.0 - degrauBaixo * 0.72));
+      float fatorVertical = smoothstep(1.00, 0.0, uvCalculo.y) * distorcaoEfetiva;
       float intensidadeEfeito = fatorFunilLateral * fatorVertical;
 
       vec2 uvVideo = uvCalculo;
@@ -78,7 +94,7 @@ export const MultifocalShader = {
 
       if (uShowGuide > 0.5) {
         float linhaFunil = abs(distCentroX - larguraFunil);
-        if (linhaFunil < 0.002) {
+        if (linhaFunil < 0.0025) {
           float frequenciaPontos = sin(vUv.y * 12000.0) * sin(vUv.x * 12000.0);
           if (frequenciaPontos > 0.0) {
             corBase = vec4(1.0, 1.0, 1.0, 1.0);

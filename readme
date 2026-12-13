@@ -1,0 +1,13 @@
+link de uso do celular que irá no VR
+http://localhost:5173/
+
+link para uso pc controle VR
+http://localhost:5173/?modo=pc
+
+no terminal/powershell
+npm run dev
+
+video para download
+"https://drive.google.com/file/d/1p0Yh4CKYFv9qDezNZkNelJH3XMbi9N4R/view?usp=sharing"
+e coloque na pasta /public do projeto
+

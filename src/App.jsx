@@ -46,7 +46,7 @@ function VideoScene({
   antiReflex,
 }) {
   const materialRef = useRef();
-  
+
   const texture = useVideoTexture(videoUrl, {
     unsuspend: "canplaythrough",
     crossOrigin: "anonymous",
@@ -60,18 +60,41 @@ function VideoScene({
       materialRef.current.uDistortion = distortionLevel;
       materialRef.current.uShowGuide = showGuide ? 1.0 : 0.0;
       materialRef.current.uFlipRightEye = flipRightEye ? 1.0 : 0.0;
-      materialRef.current.uLensColor = CORES_LENTES[lensColor] || new THREE.Vector3(1, 1, 1);
+      materialRef.current.uLensColor =
+        CORES_LENTES[lensColor] || new THREE.Vector3(1, 1, 1);
       materialRef.current.uGradientMode = gradientMode;
       materialRef.current.uAntiReflex = antiReflex ? 1.0 : 0.0;
     }
-  }, [distortionLevel, showGuide, flipRightEye, lensColor, gradientMode, antiReflex]);
+  }, [
+    distortionLevel,
+    showGuide,
+    flipRightEye,
+    lensColor,
+    gradientMode,
+    antiReflex,
+  ]);
 
   useEffect(() => {
-    if (texture.image) {
-      if (playing) texture.image.play().catch((err) => console.log(err));
-      else texture.image.pause();
+  const video = texture?.image;
+  if (!video) return;
+
+  if (playing) {
+    const tentarPlay = () => {
+      video
+        .play()
+        .catch((err) => console.log("Erro ao reproduzir vídeo:", err));
+    };
+
+    if (video.readyState >= 2) {
+      tentarPlay();
+    } else {
+      video.addEventListener("canplay", tentarPlay, { once: true });
+      return () => video.removeEventListener("canplay", tentarPlay);
     }
-  }, [playing, texture]);
+  } else {
+    video.pause();
+  }
+}, [playing, texture]);
 
   useFrame((state, delta) => {
     if (materialRef.current) {
@@ -81,7 +104,11 @@ function VideoScene({
       if (Math.abs(atual - alvo) < 0.001) {
         materialRef.current.uFilterIntensity = alvo;
       } else {
-        materialRef.current.uFilterIntensity = THREE.MathUtils.lerp(atual, alvo, delta * 0.85);
+        materialRef.current.uFilterIntensity = THREE.MathUtils.lerp(
+          atual,
+          alvo,
+          delta * 0.85,
+        );
       }
     }
   });
@@ -139,7 +166,16 @@ function ControlePC() {
       antiReflex,
       flipRightEye: true,
     });
-  }, [distortion, activePreset, showGuide, playing, lensColor, filterIntensity, gradientMode, antiReflex]);
+  }, [
+    distortion,
+    activePreset,
+    showGuide,
+    playing,
+    lensColor,
+    filterIntensity,
+    gradientMode,
+    antiReflex,
+  ]);
 
   const porcentagemExibida = Math.round((filterIntensity / 0.9) * 100);
 
@@ -169,10 +205,13 @@ function ControlePC() {
   };
 
   const iniciarReconhecimentoVoz = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert("Seu navegador não suporta comandos de voz. Use o Google Chrome!");
+      alert(
+        "Seu navegador não suporta comandos de voz. Use o Google Chrome!",
+      );
       return;
     }
 
@@ -183,7 +222,7 @@ function ControlePC() {
 
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
-    
+
     recognition.lang = "pt-BR";
     recognition.continuous = false;
     recognition.interimResults = false;
@@ -200,19 +239,19 @@ function ControlePC() {
 
     recognition.onresult = (event) => {
       clearTimeout(timeoutRef.current);
-      
+
       const ultimaFala = event.results[0][0].transcript.toLowerCase();
       setTranscricao(ultimaFala);
-      
+
       if (
-        ultimaFala.includes("maria desativar fotossensíveis") || 
-        ultimaFala.includes("maria desativar lente fotossensíveis") || 
-        ultimaFala.includes("maria desativar lente fotos sensíveis") || 
-        ultimaFala.includes("maria desativar lente foto sensíveis") || 
-        ultimaFala.includes("maria desativar lentes fotossensíveis") || 
-        ultimaFala.includes("maria desativar lentes fotos sensíveis") || 
+        ultimaFala.includes("maria desativar fotossensíveis") ||
+        ultimaFala.includes("maria desativar lente fotossensíveis") ||
+        ultimaFala.includes("maria desativar lente fotos sensíveis") ||
+        ultimaFala.includes("maria desativar lente foto sensíveis") ||
+        ultimaFala.includes("maria desativar lentes fotossensíveis") ||
+        ultimaFala.includes("maria desativar lentes fotos sensíveis") ||
         ultimaFala.includes("maria desativar lentes foto sensíveis") ||
-        ultimaFala.includes("maria desativar foto sensíveis") || 
+        ultimaFala.includes("maria desativar foto sensíveis") ||
         ultimaFala.includes("maria desativar fotos sensíveis") ||
         ultimaFala.includes("clarear")
       ) {
@@ -220,16 +259,15 @@ function ControlePC() {
         setTipoDemonstracao("fotossensivel");
         setFilterIntensity(0.0);
         setFotoAtivo(false);
-      }
-      else if (
-        ultimaFala.includes("maria ativar fotossensíveis") || 
-        ultimaFala.includes("maria ativar lente fotossensíveis") || 
-        ultimaFala.includes("maria ativar lente fotos sensíveis") || 
-        ultimaFala.includes("maria ativar lente foto sensíveis") || 
-        ultimaFala.includes("maria ativar lentes fotossensíveis") || 
-        ultimaFala.includes("maria ativar lentes fotos sensíveis") || 
+      } else if (
+        ultimaFala.includes("maria ativar fotossensíveis") ||
+        ultimaFala.includes("maria ativar lente fotossensíveis") ||
+        ultimaFala.includes("maria ativar lente fotos sensíveis") ||
+        ultimaFala.includes("maria ativar lente foto sensíveis") ||
+        ultimaFala.includes("maria ativar lentes fotossensíveis") ||
+        ultimaFala.includes("maria ativar lentes fotos sensíveis") ||
         ultimaFala.includes("maria ativar lentes foto sensíveis") ||
-        ultimaFala.includes("maria ativar foto sensíveis") || 
+        ultimaFala.includes("maria ativar foto sensíveis") ||
         ultimaFala.includes("maria ativar fotos sensíveis") ||
         ultimaFala.includes("escurecer")
       ) {
@@ -237,11 +275,9 @@ function ControlePC() {
         setTipoDemonstracao("fotossensivel");
         setFilterIntensity(0.9);
         setFotoAtivo(true);
-      }
-      
-      else if (
-        ultimaFala.includes("ativar óculos de sol") || 
-        ultimaFala.includes("modo sol") || 
+      } else if (
+        ultimaFala.includes("ativar óculos de sol") ||
+        ultimaFala.includes("modo sol") ||
         ultimaFala.includes("modo solar")
       ) {
         setTipoDemonstracao("sol");
@@ -254,7 +290,7 @@ function ControlePC() {
           setLensColor("g15");
           falaConfirmacao += " g 15";
         } else {
-          setLensColor("cinza"); 
+          setLensColor("cinza");
           falaConfirmacao += " cinza";
         }
 
@@ -271,72 +307,82 @@ function ControlePC() {
 
         if (numeroMatch) {
           const porcentagem = parseInt(numeroMatch[0]);
-          const novaIntensidade = (porcentagem / 100) * 0.90;
-          setFilterIntensity(Math.min(Math.max(novaIntensidade, 0.0), 0.90));
+          const novaIntensidade = (porcentagem / 100) * 0.9;
+          setFilterIntensity(Math.min(Math.max(novaIntensidade, 0.0), 0.9));
           falaConfirmacao += ` em ${porcentagem} por cento`;
         } else {
-          setFilterIntensity(0.90); 
+          setFilterIntensity(0.9);
         }
 
         falarResposta(falaConfirmacao);
-      }
-      
-      else if (ultimaFala.includes("campo alto")) {
+      } else if (ultimaFala.includes("campo alto")) {
         setActivePreset("maior");
         setDistortion(1.4);
         falarResposta("Alterando para campo alto");
-      }
-      else if (ultimaFala.includes("campo media alta") || ultimaFala.includes("campo média alta") || ultimaFala.includes("campo média/alta")) {
+      } else if (
+        ultimaFala.includes("campo media alta") ||
+        ultimaFala.includes("campo média alta") ||
+        ultimaFala.includes("campo média/alta")
+      ) {
         setActivePreset("medio-maior");
         setDistortion(0.9);
         falarResposta("Alterando para campo média alta");
-      }
-      else if (ultimaFala.includes("campo media baixa") || ultimaFala.includes("campo média baixa") || ultimaFala.includes("campo média/baixa")) {
+      } else if (
+        ultimaFala.includes("campo media baixa") ||
+        ultimaFala.includes("campo média baixa") ||
+        ultimaFala.includes("campo média/baixa")
+      ) {
         setActivePreset("medio-menor");
         setDistortion(0.5);
         falarResposta("Alterando para campo média baixa");
-      }
-      else if (ultimaFala.includes("campo minimo") || ultimaFala.includes("campo mínimo")) {
+      } else if (
+        ultimaFala.includes("campo minimo") ||
+        ultimaFala.includes("campo mínimo")
+      ) {
         setActivePreset("quase-nada");
         setDistortion(0.1);
         falarResposta("Alterando para campo mínimo");
-      }
-
-      else if (ultimaFala.includes("ver guia") || ultimaFala.includes("mostrar guia") || ultimaFala.includes("exibir guia")) {
+      } else if (
+        ultimaFala.includes("ver guia") ||
+        ultimaFala.includes("mostrar guia") ||
+        ultimaFala.includes("exibir guia")
+      ) {
         setShowGuide(true);
         falarResposta("Exibindo linhas guias");
-      }
-      else if (ultimaFala.includes("ocultar guia") || ultimaFala.includes("esconder guia")) {
+      } else if (
+        ultimaFala.includes("ocultar guia") ||
+        ultimaFala.includes("esconder guia")
+      ) {
         setShowGuide(false);
         falarResposta("Ocultando linhas guias");
-      }
-
-      else if (
-      ultimaFala.includes("desativar antirreflexo") ||
-      ultimaFala.includes("desativar anti-reflexo") ||
-      ultimaFala.includes("sem antirreflexo") || 
-      ultimaFala.includes("sem anti-reflexo")
+      } else if (
+        ultimaFala.includes("desativar antirreflexo") ||
+        ultimaFala.includes("desativar anti-reflexo") ||
+        ultimaFala.includes("sem antirreflexo") ||
+        ultimaFala.includes("sem anti-reflexo")
       ) {
         falarResposta("Antirreflexo desativado");
         setAntiReflex(false);
-      }
-      
-      else if (ultimaFala.includes("ativar antirreflexo") || 
-      ultimaFala.includes("ativar anti-reflexo") ||
-      ultimaFala.includes("com antirreflexo") || 
-      ultimaFala.includes("com anti-reflexo")
-    
+      } else if (
+        ultimaFala.includes("ativar antirreflexo") ||
+        ultimaFala.includes("ativar anti-reflexo") ||
+        ultimaFala.includes("com antirreflexo") ||
+        ultimaFala.includes("com anti-reflexo")
       ) {
         falarResposta("Antirreflexo ativado");
         setAntiReflex(true);
-      }
-      
-      else if (ultimaFala.includes("iniciar vídeo") || ultimaFala.includes("dar play") || ultimaFala.includes("reproduzir")) {
+      } else if (
+        ultimaFala.includes("iniciar vídeo") ||
+        ultimaFala.includes("dar play") ||
+        ultimaFala.includes("reproduzir")
+      ) {
         falarResposta("Iniciando vídeo");
         setPlaying(true);
-      }
-      
-      else if (ultimaFala.includes("pausar vídeo") || ultimaFala.includes("parar vídeo") || ultimaFala.includes("pausar")) {
+      } else if (
+        ultimaFala.includes("pausar vídeo") ||
+        ultimaFala.includes("parar vídeo") ||
+        ultimaFala.includes("pausar")
+      ) {
         falarResposta("Vídeo pausado");
         setPlaying(false);
       }
@@ -347,7 +393,11 @@ function ControlePC() {
 
   useEffect(() => {
     const tratarAtalho = (e) => {
-      if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") {
+      if (
+        e.code === "Space" &&
+        e.target.tagName !== "INPUT" &&
+        e.target.tagName !== "TEXTAREA"
+      ) {
         e.preventDefault();
         iniciarReconhecimentoVoz();
       }
@@ -360,7 +410,7 @@ function ControlePC() {
     socket.on("tocar-audio-cliente", (dados) => {
       if (dados.url) {
         const audio = new Audio(dados.url);
-        audio.play().catch(err => console.log("Áudio bloqueado no PC:", err));
+        audio.play().catch((err) => console.log("Áudio bloqueado no PC:", err));
       }
     });
     return () => socket.off("tocar-audio-cliente");
@@ -388,16 +438,35 @@ function ControlePC() {
   const configCameraPC = { fov: 60, position: [0, 0, 0], aspect: 16 / 9 };
 
   return (
-    <div style={{ background: "#09090a", color: "#e1e1e6", minHeight: "100vh", fontFamily: "sans-serif", padding: "24px", boxSizing: "border-box" }}>
+    <div
+      style={{
+        background: "#09090a",
+        color: "#e1e1e6",
+        minHeight: "100vh",
+        fontFamily: "sans-serif",
+        padding: "24px",
+        boxSizing: "border-box",
+      }}
+    >
       <style>{`
         .layout-grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1400px; margin: 0 auto; }
         @media (min-width: 950px) { .layout-grid { grid-template-columns: 1fr 1fr 1fr; } }
       `}</style>
 
       <div style={{ textAlign: "center", marginBottom: "24px" }}>
-        <h2 style={{ fontSize: "24px", fontWeight: "800", margin: 0, color: "#fff" }}>VR óticas Maria Gianni</h2>
+        <h2 style={{ fontSize: "24px", fontWeight: "800", margin: 0, color: "#fff" }}>
+          VR óticas Maria Gianni
+        </h2>
 
-        <div style={{ marginTop: "20px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+        <div
+          style={{
+            marginTop: "20px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "12px",
+          }}
+        >
           <button
             onClick={iniciarReconhecimentoVoz}
             style={{
@@ -408,14 +477,26 @@ function ControlePC() {
               borderRadius: "30px",
               cursor: "pointer",
               fontWeight: "bold",
-              boxShadow: isListening ? "0 0 15px rgba(170, 40, 52, 0.6)" : "none",
-              transition: "all 0.2s"
+              boxShadow: isListening
+                ? "0 0 15px rgba(170, 40, 52, 0.6)"
+                : "none",
+              transition: "all 0.2s",
             }}
           >
-            {isListening ? "Estou te escutando (5 Segundos)" : "Aperte e começe a Falar"}
+            {isListening
+              ? "Estou te escutando (5 Segundos)"
+              : "Aperte e começe a Falar"}
           </button>
           {transcricao && (
-            <p style={{ fontSize: "13px", color: "#00b37e", background: "#121214", padding: "8px 16px", borderRadius: "20px" }}>
+            <p
+              style={{
+                fontSize: "13px",
+                color: "#00b37e",
+                background: "#121214",
+                padding: "8px 16px",
+                borderRadius: "20px",
+              }}
+            >
               Você disse: <i>"{transcricao}"</i>
             </p>
           )}
@@ -429,8 +510,15 @@ function ControlePC() {
             <button
               onClick={() => setPlaying(!playing)}
               style={{
-                width: "100%", padding: "18px", fontSize: "15px", fontWeight: "bold",
-                background: playing ? "#f75a68" : "#00b37e", color: "#fff", border: "none", borderRadius: "12px", cursor: "pointer"
+                width: "100%",
+                padding: "18px",
+                fontSize: "15px",
+                fontWeight: "bold",
+                background: playing ? "#f75a68" : "#00b37e",
+                color: "#fff",
+                border: "none",
+                borderRadius: "12px",
+                cursor: "pointer",
               }}
             >
               {playing ? "⏸ Pausar Video" : "▶ Executar Video"}
@@ -439,28 +527,103 @@ function ControlePC() {
 
           <div style={cardStyle}>
             <span style={labelStyle}>Tratamento Antirreflexo</span>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <button onClick={() => setAntiReflex(true)} style={{ background: antiReflex ? "#00875f" : "#29292e", color: "#fff", border: "none", padding: "16px", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>COM AR</button>
-              <button onClick={() => setAntiReflex(false)} style={{ background: !antiReflex ? "#aa2834" : "#29292e", color: "#fff", border: "none", padding: "16px", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>SEM AR</button>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "12px",
+              }}
+            >
+              <button
+                onClick={() => setAntiReflex(true)}
+                style={{
+                  background: antiReflex ? "#00875f" : "#29292e",
+                  color: "#fff",
+                  border: "none",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "700",
+                }}
+              >
+                COM AR
+              </button>
+              <button
+                onClick={() => setAntiReflex(false)}
+                style={{
+                  background: !antiReflex ? "#aa2834" : "#29292e",
+                  color: "#fff",
+                  border: "none",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "700",
+                }}
+              >
+                SEM AR
+              </button>
             </div>
           </div>
 
           <div style={cardStyle}>
             <span style={labelStyle}>Categoria de Lente Escura</span>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <button onClick={ativarModoFotossensivel} style={{ background: tipoDemonstracao === "fotossensivel" ? "#482042" : "#29292e", color: tipoDemonstracao === "fotossensivel" ? "#ff85e1" : "#fff", border: "none", padding: "16px", borderRadius: "10px", cursor: "pointer", fontWeight: "bold" }}>FOTOSSENSÍVEL</button>
-              <button onClick={ativarModoSol} style={{ background: tipoDemonstracao === "sol" ? "#7c3a0d" : "#29292e", color: tipoDemonstracao === "sol" ? "#ff9a52" : "#fff", border: "none", padding: "16px", borderRadius: "10px", cursor: "pointer", fontWeight: "bold" }}>ÓCULOS DE SOL</button>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "12px",
+              }}
+            >
+              <button
+                onClick={ativarModoFotossensivel}
+                style={{
+                  background:
+                    tipoDemonstracao === "fotossensivel" ? "#482042" : "#29292e",
+                  color:
+                    tipoDemonstracao === "fotossensivel" ? "#ff85e1" : "#fff",
+                  border: "none",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                }}
+              >
+                FOTOSSENSÍVEL
+              </button>
+              <button
+                onClick={ativarModoSol}
+                style={{
+                  background: tipoDemonstracao === "sol" ? "#7c3a0d" : "#29292e",
+                  color: tipoDemonstracao === "sol" ? "#ff9a52" : "#fff",
+                  border: "none",
+                  padding: "16px",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                }}
+              >
+                ÓCULOS DE SOL
+              </button>
             </div>
 
             {tipoDemonstracao === "fotossensivel" && (
               <button
                 onClick={handleToggleFotossensivel}
                 style={{
-                  width: "100%", padding: "16px", background: fotoAtivo ? "#e1b12c" : "#8257e5",
-                  color: fotoAtivo ? "#000" : "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "bold", marginTop: "4px"
+                  width: "100%",
+                  padding: "16px",
+                  background: fotoAtivo ? "#e1b12c" : "#8257e5",
+                  color: fotoAtivo ? "#000" : "#fff",
+                  border: "none",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                  marginTop: "4px",
                 }}
               >
-                {fotoAtivo ? "AO ENTRAR EM AMBIENTE FECHADO" : "AO SAIR NO SOL (ESCURECER)"}
+                {fotoAtivo
+                  ? "AO ENTRAR EM AMBIENTE FECHADO"
+                  : "AO SAIR NO SOL (ESCURECER)"}
               </button>
             )}
           </div>
@@ -468,34 +631,155 @@ function ControlePC() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div style={cardStyle}>
-            <span style={labelStyle}>Tonalidade & Acabamento ({porcentagemExibida}%)</span>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+            <span style={labelStyle}>
+              Tonalidade & Acabamento ({porcentagemExibida}%)
+            </span>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr 1fr",
+                gap: "10px",
+              }}
+            >
               {["cinza", "marrom", "g15"].map((cor) => (
-                <button key={cor} onClick={() => setLensColor(cor)} style={{ background: lensColor === cor ? "#007bff" : "#29292e", color: "#fff", border: "none", padding: "12px", borderRadius: "8px", cursor: "pointer", fontWeight: "bold", fontSize: "12px" }}>{cor}</button>
+                <button
+                  key={cor}
+                  onClick={() => setLensColor(cor)}
+                  style={{
+                    background: lensColor === cor ? "#007bff" : "#29292e",
+                    color: "#fff",
+                    border: "none",
+                    padding: "12px",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                    fontWeight: "bold",
+                    fontSize: "12px",
+                  }}
+                >
+                  {cor}
+                </button>
               ))}
             </div>
 
             <input
-              type="range" min="0.0" max="0.90" step="0.01" value={filterIntensity}
+              type="range"
+              min="0.0"
+              max="0.90"
+              step="0.01"
+              value={filterIntensity}
               onChange={(e) => setFilterIntensity(parseFloat(e.target.value))}
-              style={{ width: "100%", height: "8px", background: "#29292e", borderRadius: "4px", cursor: "pointer", margin: "12px 0" }}
+              style={{
+                width: "100%",
+                height: "8px",
+                background: "#29292e",
+                borderRadius: "4px",
+                cursor: "pointer",
+                margin: "12px 0",
+              }}
             />
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-              <button onClick={() => setGradientMode(0.0)} style={{ background: gradientMode === 0.0 ? "#fff" : "#202024", color: gradientMode === 0.0 ? "#000" : "#fff", border: "none", padding: "12px", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>LENTE TOTAL</button>
-              <button onClick={() => setGradientMode(1.0)} style={{ background: gradientMode === 1.0 ? "#fff" : "#202024", color: gradientMode === 1.0 ? "#000" : "#fff", border: "none", padding: "12px", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>DEGRADÊ</button>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "10px",
+              }}
+            >
+              <button
+                onClick={() => setGradientMode(0.0)}
+                style={{
+                  background: gradientMode === 0.0 ? "#fff" : "#202024",
+                  color: gradientMode === 0.0 ? "#000" : "#fff",
+                  border: "none",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  fontWeight: "700",
+                }}
+              >
+                LENTE TOTAL
+              </button>
+              <button
+                onClick={() => setGradientMode(1.0)}
+                style={{
+                  background: gradientMode === 1.0 ? "#fff" : "#202024",
+                  color: gradientMode === 1.0 ? "#000" : "#fff",
+                  border: "none",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  fontWeight: "700",
+                }}
+              >
+                DEGRADÊ
+              </button>
             </div>
           </div>
 
           <div style={cardStyle}>
             <span style={labelStyle}>Geometria do Funil</span>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <button onClick={() => setShowGuide(true)} style={{ background: showGuide ? "#202024" : "#09090a", color: "#fff", border: "1px solid #323238", padding: "12px", borderRadius: "8px", cursor: "pointer" }}>VER GUIA</button>
-              <button onClick={() => setShowGuide(false)} style={{ background: !showGuide ? "#202024" : "#09090a", color: "#fff", border: "1px solid #323238", padding: "12px", borderRadius: "8px", cursor: "pointer" }}>OCULTAR GUIA</button>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "12px",
+              }}
+            >
+              <button
+                onClick={() => setShowGuide(true)}
+                style={{
+                  background: showGuide ? "#202024" : "#09090a",
+                  color: "#fff",
+                  border: "1px solid #323238",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                }}
+              >
+                VER GUIA
+              </button>
+              <button
+                onClick={() => setShowGuide(false)}
+                style={{
+                  background: !showGuide ? "#202024" : "#09090a",
+                  color: "#fff",
+                  border: "1px solid #323238",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                }}
+              >
+                OCULTAR GUIA
+              </button>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px", marginTop: "4px" }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr 1fr 1fr",
+                gap: "8px",
+                marginTop: "4px",
+              }}
+            >
               {presets.map((p) => (
-                <button key={p.id} onClick={() => { setActivePreset(p.id); setDistortion(p.value); }} style={{ padding: "14px 4px", background: activePreset === p.id ? "#007bff" : "#29292e", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "bold", fontSize: "12px" }}>{p.label}</button>
+                <button
+                  key={p.id}
+                  onClick={() => {
+                    setActivePreset(p.id);
+                    setDistortion(p.value);
+                  }}
+                  style={{
+                    padding: "14px 4px",
+                    background: activePreset === p.id ? "#007bff" : "#29292e",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                    fontWeight: "bold",
+                    fontSize: "12px",
+                  }}
+                >
+                  {p.label}
+                </button>
               ))}
             </div>
           </div>
@@ -504,8 +788,24 @@ function ControlePC() {
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }} ref={nullRef}>
           <div style={{ ...cardStyle, flexGrow: 1 }}>
             <span style={labelStyle}>Visão Real do VR</span>
-            <div style={{ width: "100%", aspectRatio: "16/9", background: "#000", borderRadius: "12px", overflow: "hidden", border: "1px solid #414141", position: "relative", pointerEvents: "none" }}>
-              <Canvas camera={configCameraPC} resize={{ scroll: false, debounce: 0 }} events={() => ({})} eventSource={nullRef}>
+            <div
+              style={{
+                width: "100%",
+                aspectRatio: "16/9",
+                background: "#000",
+                borderRadius: "12px",
+                overflow: "hidden",
+                border: "1px solid #414141",
+                position: "relative",
+                pointerEvents: "none",
+              }}
+            >
+              <Canvas
+                camera={configCameraPC}
+                resize={{ scroll: false, debounce: 0 }}
+                events={() => ({})}
+                eventSource={nullRef}
+              >
                 <VideoScene
                   videoUrl={VIDEO_SRC}
                   playing={playing}
@@ -539,10 +839,12 @@ function OculosVR() {
   const [antiReflex, setAntiReflex] = useState(true);
 
   const audioRef = useRef(null);
+  const ultimaConfigRef = useRef(null);
 
   useEffect(() => {
     socket.on("aplicar-configuracao", (dados) => {
-      if (celularAtivado) setPlaying(dados.playing);
+      ultimaConfigRef.current = dados;
+      if (celularAtivado) setPlaying(Boolean(dados.playing));
       setDistortion(dados.distortion);
       setShowGuide(dados.showGuide);
       setFlipRightEye(dados.flipRightEye);
@@ -561,9 +863,14 @@ function OculosVR() {
     socket.on("tocar-audio-cliente", (dados) => {
       if (dados.audioData && celularAtivado) {
         console.log("🔊 Dados de áudio recebidos, decodificando no celular...");
-        const audioNativo = new Audio(`data:audio/mp3;base64,${dados.audioData}`);
+        const audioNativo = new Audio(
+          `data:audio/mp3;base64,${dados.audioData}`,
+        );
         audioNativo.play().catch((err) => {
-          console.log("Erro crítico na reprodução do áudio nativo do celular:", err);
+          console.log(
+            "Erro crítico na reprodução do áudio nativo do celular:",
+            err,
+          );
         });
       }
     });
@@ -575,43 +882,98 @@ function OculosVR() {
 
   const handleAtivarVR = () => {
     setCelularAtivado(true);
+    if (ultimaConfigRef.current) {
+      setPlaying(Boolean(ultimaConfigRef.current.playing));
+    }
 
     const audioSilencioso = new Audio();
-    audioSilencioso.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==";
-    audioSilencioso.play().then(() => {
-      audioRef.current = audioSilencioso;
-      console.log("✅ Canal de áudio do celular desbloqueado com sucesso!");
-    }).catch(err => console.log("Erro ao inicializar áudio de segurança:", err));
+    audioSilencioso.src =
+      "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==";
+    audioSilencioso
+      .play()
+      .then(() => {
+        audioRef.current = audioSilencioso;
+        console.log("✅ Canal de áudio do celular desbloqueado com sucesso!");
+      })
+      .catch((err) =>
+        console.log("Erro ao inicializar áudio de segurança:", err),
+      );
 
     const el = document.documentElement;
-    if (el.requestFullscreen) el.requestFullscreen().catch((err) => console.log(err));
+    if (el.requestFullscreen)
+      el.requestFullscreen().catch((err) => console.log(err));
   };
 
   if (!celularAtivado) {
     return (
-      <div onClick={handleAtivarVR} style={{ width: "100vw", height: "100vh", background: "#000", display: "flex", justifyContent: "center", alignItems: "center", cursor: "pointer" }}>
-        <p style={{ color: "#fff", fontSize: "14px", fontFamily: "sans-serif" }}>Toque para iniciar o Óculos VR.</p>
+      <div
+        onClick={handleAtivarVR}
+        style={{
+          width: "100vw",
+          height: "100vh",
+          background: "#000",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          cursor: "pointer",
+        }}
+      >
+        <p
+          style={{ color: "#fff", fontSize: "14px", fontFamily: "sans-serif" }}
+        >
+          Toque para iniciar o Óculos VR.
+        </p>
       </div>
     );
   }
 
-  const configCamera = { fov: 60, position: [0, 0, 0], aspect: window.innerWidth / 2 / window.innerHeight };
+  const configCamera = {
+    fov: 60,
+    position: [0, 0, 0],
+    aspect: window.innerWidth / 2 / window.innerHeight,
+  };
 
   return (
-    <div style={{ display: "flex", width: "100vw", height: "100vh", background: "#000", overflow: "hidden", position: "fixed", left: 0, top: 0, zIndex: 99999 }}>
+    <div
+      style={{
+        display: "flex",
+        width: "100vw",
+        height: "100vh",
+        background: "#000",
+        overflow: "hidden",
+        position: "fixed",
+        left: 0,
+        top: 0,
+        zIndex: 99999,
+      }}
+    >
       <div style={{ width: "50%", height: "100%", position: "relative" }}>
         <Canvas camera={configCamera} resize={{ scroll: false, debounce: 0 }}>
           <VideoScene
-            videoUrl={VIDEO_SRC} playing={playing} distortionLevel={distortion} showGuide={showGuide}
-            flipRightEye={false} lensColor={lensColor} filterIntensityTarget={filterIntensity} gradientMode={gradientMode} antiReflex={antiReflex}
+            videoUrl={VIDEO_SRC}
+            playing={playing}
+            distortionLevel={distortion}
+            showGuide={showGuide}
+            flipRightEye={false}
+            lensColor={lensColor}
+            filterIntensityTarget={filterIntensity}
+            gradientMode={gradientMode}
+            antiReflex={antiReflex}
           />
         </Canvas>
       </div>
       <div style={{ width: "50%", height: "100%", position: "relative" }}>
         <Canvas camera={configCamera} resize={{ scroll: false, debounce: 0 }}>
           <VideoScene
-            videoUrl={VIDEO_SRC} playing={playing} distortionLevel={distortion} showGuide={showGuide}
-            flipRightEye={flipRightEye} lensColor={lensColor} filterIntensityTarget={filterIntensity} gradientMode={gradientMode} antiReflex={antiReflex}
+            videoUrl={VIDEO_SRC}
+            playing={playing}
+            distortionLevel={distortion}
+            showGuide={showGuide}
+            flipRightEye={flipRightEye}
+            lensColor={lensColor}
+            filterIntensityTarget={filterIntensity}
+            gradientMode={gradientMode}
+            antiReflex={antiReflex}
           />
         </Canvas>
       </div>
